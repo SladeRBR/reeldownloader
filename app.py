@@ -1,14 +1,12 @@
+
 import imageio_ffmpeg
 import os
 import tempfile
-import shutil
-import imageio_ffmpeg
 from flask import Flask, render_template, request, send_file, flash, redirect, url_for
 import yt_dlp
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-this-before-deploying")
-os.environ["PATH"] += os.pathsep + os.path.dirname(imageio_ffmpeg.get_ffmpeg_exe())
 
 @app.get("/")
 def index():
@@ -18,7 +16,7 @@ def index():
 def download():
     url = request.form.get("url", "").strip()
 
-    if not url or not ("instagram.com/" in url):
+    if not url or "instagram.com/" not in url:
         flash("Cole um link válido do Instagram.")
         return redirect(url_for("index"))
 
@@ -33,6 +31,7 @@ def download():
         "noplaylist": True,
         "quiet": False,
         "no_warnings": False,
+        "verbose": True,
         "socket_timeout": 30,
         "max_filesize": 300 * 1024 * 1024,
     }
@@ -40,6 +39,14 @@ def download():
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(url, download=True)
+
+            print("FORMATOS DISPONÍVEIS:", [
+                (f.get("format_id"), f.get("ext"), f.get("vcodec"), f.get("acodec"))
+                for f in info.get("formats", [])
+            ])
+
+            print("FAIXAS BAIXADAS:", info.get("requested_downloads"))
+
             filename = ydl.prepare_filename(info)
             base, _ = os.path.splitext(filename)
             mp4_path = base + ".mp4"
