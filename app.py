@@ -6,6 +6,9 @@ from flask import Flask, render_template, request, send_file, flash, redirect, u
 import yt_dlp
 
 app = Flask(__name__)
+import imageio_ffmpeg
+
+os.environ["PATH"] += os.pathsep + os.path.dirname(imageio_ffmpeg.get_ffmpeg_exe())
 app.secret_key = os.environ.get("SECRET_KEY", "change-this-before-deploying")
 
 @app.get("/")
