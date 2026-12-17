@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Baixe Reels públicos do Instagram quando disponíveis.">
+  <title>ReelDownloader</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101116;color:#f7f7fb;font:16px Arial,sans-serif;display:grid;place-items:center;padding:24px}
+    main{width:min(100%,520px);background:#191b23;border:1px solid #2b2e39;border-radius:22px;padding:32px;box-shadow:0 20px 70px #0006}
+    .brand{font-weight:700;font-size:20px;letter-spacing:.2px}.brand span{color:#e65a9b}
+    h1{font-size:34px;line-height:1.12;margin:38px 0 10px}h1 span{color:#e65a9b}
+    p{color:#aeb1bf;line-height:1.55}.field{margin-top:26px}label{display:block;font-size:14px;margin-bottom:10px;color:#d9dbe4}
+    input{width:100%;padding:16px;border-radius:12px;border:1px solid #383b48;background:#101116;color:white;font-size:15px;outline:none}
+    input:focus{border-color:#e65a9b}button{width:100%;border:0;border-radius:12px;padding:16px;margin-top:12px;background:#e34e94;color:white;font-size:16px;font-weight:700;cursor:pointer}
+    button:hover{background:#cf3e82}.note{font-size:12px;margin-top:20px}.alert{background:#39212e;border:1px solid #75405a;padding:12px;border-radius:10px;color:#ffd8e9;margin-top:18px;font-size:14px}
+    footer{margin-top:26px;color:#858998;font-size:12px;text-align:center}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">◎ <span>Reel</span>Downloader</div>
+  <h1>Baixe seus Reels.<br><span>Na melhor qualidade.</span></h1>
+  <p>Cole o link de um Reel público do Instagram para tentar obter o arquivo de vídeo na melhor qualidade disponibilizada.</p>
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}{% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+  <form class="field" method="post" action="/download">
+    <label for="url">Link do Instagram</label>
+    <input id="url" name="url" type="url" placeholder="https://www.instagram.com/reel/..." required>
+    <button type="submit">↓ &nbsp; Baixar Reel</button>
+  </form>
+  <p class="note">MP4 · Melhor qualidade disponível · Sem marca-d'água adicionada</p>
+  <footer>Use apenas para conteúdos que você tem direito ou autorização para baixar. Não acessa contas privadas.</footer>
+</main>
+</body>
+</html>
