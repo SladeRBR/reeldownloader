@@ -1,9 +1,9 @@
 
 import os
+import re
 import tempfile
 import shutil
 import subprocess
-from urllib.parse import urlparse
 
 import requests
 import imageio_ffmpeg
@@ -28,15 +28,22 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 
 def extrair_shortcode(url):
-    partes = urlparse(url).path.strip("/").split("/")
+    resultado = re.search(
+        r"instagram\.com/(?:p|reel|reels)/([A-Za-z0-9_-]+)",
+        url,
+        re.IGNORECASE
+    )
 
-    for tipo in ("reel", "reels", "p"):
-        if tipo in partes:
-            indice = partes.index(tipo)
-            if indice + 1 < len(partes):
-                return partes[indice + 1]
+    if not resultado:
+        raise ValueError(
+            f"Não foi possível identificar o Reel na URL: {url}"
+        )
 
-    raise ValueError("Não foi possível identificar o Reel.")
+    shortcode = resultado.group(1)
+
+    print("SHORTCODE IDENTIFICADO:", shortcode)
+
+    return shortcode
 
 
 def verificar_audio(caminho):
@@ -57,7 +64,11 @@ def verificar_audio(caminho):
         timeout=60
     )
 
-    return resultado.returncode == 0
+    if resultado.returncode != 0:
+        print("VERIFICAÇÃO DE ÁUDIO:", resultado.stderr[-1500:])
+        return False
+
+    return True
 
 
 def metodo_ytdlp(url, pasta):
@@ -69,10 +80,7 @@ def metodo_ytdlp(url, pasta):
         "ffmpeg_location": FFMPEG,
         "outtmpl": modelo,
         "noplaylist": True,
-
-        # Força todas as conexões do yt-dlp a usar IPv4.
         "source_address": "0.0.0.0",
-
         "quiet": False,
         "no_warnings": False,
         "socket_timeout": 30,
@@ -101,6 +109,8 @@ def metodo_ytdlp(url, pasta):
 def metodo_instaloader(url, pasta):
     shortcode = extrair_shortcode(url)
 
+    print("INICIANDO EXTRAÇÃO PELO INSTALOADER:", shortcode)
+
     loader = instaloader.Instaloader(
         quiet=False,
         download_pictures=False,
@@ -114,15 +124,20 @@ def metodo_instaloader(url, pasta):
         shortcode
     )
 
+    print("PUBLICAÇÃO ENCONTRADA.")
+    print("É VÍDEO:", post.is_video)
+
     if not post.is_video:
         raise RuntimeError("A publicação não contém vídeo.")
 
     video_url = post.video_url
 
     if not video_url:
-        raise RuntimeError("O Instaloader não encontrou o vídeo.")
+        raise RuntimeError("O Instaloader não encontrou a URL do vídeo.")
 
     destino = os.path.join(pasta, "instagram-original.mp4")
+
+    print("BAIXANDO VÍDEO PELO INSTALOADER.")
 
     resposta = requests.get(
         video_url,
@@ -156,6 +171,8 @@ def metodo_instaloader(url, pasta):
     if tamanho == 0:
         raise RuntimeError("O arquivo recebido está vazio.")
 
+    print("VÍDEO BAIXADO. VERIFICANDO ÁUDIO.")
+
     if not verificar_audio(destino):
         raise RuntimeError(
             "O Instaloader encontrou o vídeo, mas ele não contém áudio."
@@ -180,7 +197,11 @@ def download():
     temp_dir = tempfile.mkdtemp(prefix="reel_")
 
     try:
-        print("INICIANDO DOWNLOAD PELO YT-DLP COM IPV4")
+        print("=" * 50)
+        print("INICIANDO DOWNLOAD")
+        print("URL:", url)
+        print("MÉTODO 1: YT-DLP COM IPV4")
+        print("=" * 50)
 
         try:
             arquivo = metodo_ytdlp(url, temp_dir)
@@ -189,7 +210,7 @@ def download():
 
         except Exception as erro:
             print("FALHA NO YT-DLP:", repr(erro))
-            print("TENTANDO SEGUNDO MÉTODO: INSTALOADER")
+            print("MÉTODO 2: INSTALOADER")
 
             for nome in os.listdir(temp_dir):
                 caminho = os.path.join(temp_dir, nome)
