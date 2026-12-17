@@ -18,29 +18,24 @@ def index():
 def download():
     url = request.form.get("url", "").strip()
 
-    if not url or "instagram.com/" not in url:
+    if not url or not ("instagram.com/" in url):
         flash("Cole um link válido do Instagram.")
-        return redirect(url_for("index"))
-
-    if not shutil.which("ffmpeg"):
-        flash("O servidor está sem FFmpeg. Não é possível combinar áudio e vídeo.")
         return redirect(url_for("index"))
 
     temp_dir = tempfile.mkdtemp(prefix="reel_")
     output_template = os.path.join(temp_dir, "%(id)s.%(ext)s")
 
-    
-options = {
-    "format": "bestvideo+bestaudio/best",
-    "merge_output_format": "mp4",
-    "ffmpeg_location": imageio_ffmpeg.get_ffmpeg_exe(),
-    "outtmpl": output_template,
-    "noplaylist": True,
-    "quiet": False,
-    "no_warnings": False,
-    "socket_timeout": 30,
-    "max_filesize": 300 * 1024 * 1024,
-}
+    options = {
+        "format": "bestvideo+bestaudio/best",
+        "merge_output_format": "mp4",
+        "ffmpeg_location": imageio_ffmpeg.get_ffmpeg_exe(),
+        "outtmpl": output_template,
+        "noplaylist": True,
+        "quiet": False,
+        "no_warnings": False,
+        "socket_timeout": 30,
+        "max_filesize": 300 * 1024 * 1024,
+    }
 
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -51,7 +46,7 @@ options = {
             final_path = mp4_path if os.path.exists(mp4_path) else filename
 
         if not os.path.exists(final_path):
-            raise RuntimeError("Arquivo não encontrado.")
+            raise RuntimeError("O arquivo não foi gerado.")
 
         return send_file(
             final_path,
@@ -61,8 +56,8 @@ options = {
         )
 
     except Exception as e:
-    print("ERRO NO DOWNLOAD:", repr(e))
-    flash("Não foi possível baixar esse Reel. Verifique os logs.")
+        print("ERRO NO DOWNLOAD:", repr(e))
+        flash("Não foi possível baixar esse Reel. Verifique os logs.")
         return redirect(url_for("index"))
 
 if __name__ == "__main__":
