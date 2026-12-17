@@ -29,20 +29,19 @@ def download():
     temp_dir = tempfile.mkdtemp(prefix="reel_")
     output_template = os.path.join(temp_dir, "%(id)s.%(ext)s")
 
-    options = {
-        "format": "bestvideo*+bestaudio/best",
-        "merge_output_format": "mp4",
-        "outtmpl": output_template,
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "socket_timeout": 30,
-        "max_filesize": 300 * 1024 * 1024,
-        "postprocessors": [{
-            "key": "FFmpegVideoRemuxer",
-            "preferedformat": "mp4",
-        }],
-    }
+    
+options = {
+    "format": "bestvideo+bestaudio/best",
+    "merge_output_format": "mp4",
+    "ffmpeg_location": imageio_ffmpeg.get_ffmpeg_exe(),
+    "outtmpl": output_template,
+    "noplaylist": True,
+    "quiet": False,
+    "no_warnings": False,
+    "socket_timeout": 30,
+    "max_filesize": 300 * 1024 * 1024,
+}
+
 
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -62,8 +61,9 @@ def download():
             mimetype="video/mp4"
         )
 
-    except Exception:
-        flash("Não foi possível baixar esse Reel. Tente outro vídeo público.")
+    except Exception as e:
+    print("ERRO NO DOWNLOAD:", repr(e))
+    flash("Não foi possível baixar esse Reel. Verifique os logs.")
         return redirect(url_for("index"))
 
 if __name__ == "__main__":
