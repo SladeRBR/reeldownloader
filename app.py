@@ -2,12 +2,13 @@
 import imageio_ffmpeg
 import os
 import tempfile
+import yt_dlp
 
 from flask import Flask, render_template, request, send_file, flash, redirect, url_for
-import yt_dlp
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-this-before-deploying")
+
 
 @app.get("/")
 def index():
@@ -24,6 +25,9 @@ def download():
 
     temp_dir = tempfile.mkdtemp(prefix="reel_")
     output_template = os.path.join(temp_dir, "%(id)s.%(ext)s")
+
+    print("VERSÃO YT-DLP:", yt_dlp.version.__version__)
+    print("EXECUTÁVEL FFMPEG:", imageio_ffmpeg.get_ffmpeg_exe())
 
     options = {
         "format": "bestvideo+bestaudio/best",
@@ -42,28 +46,28 @@ def download():
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(url, download=True)
 
+            formatos = info.get("formats", [])
+
             print("DADOS DO REEL:", {
                 "id": info.get("id"),
                 "extractor": info.get("extractor"),
                 "duration": info.get("duration"),
-                "audio_formats": [
-                    {
-                        "format_id": f.get("format_id"),
-                        "ext": f.get("ext"),
-                        "vcodec": f.get("vcodec"),
-                        "acodec": f.get("acodec"),
-                    }
-                    for f in info.get("formats", [])
-                    if f.get("acodec") not in (None, "none")
-                ]
+                "format_count": len(formatos),
             })
 
-            print("FORMATOS DISPONÍVEIS:", [
-                (f.get("format_id"), f.get("ext"), f.get("vcodec"), f.get("acodec"))
-                for f in info.get("formats", [])
-            ])
+            print("TODOS OS FORMATOS:")
+            for f in formatos:
+                print({
+                    "format_id": f.get("format_id"),
+                    "format": f.get("format"),
+                    "ext": f.get("ext"),
+                    "protocol": f.get("protocol"),
+                    "vcodec": f.get("vcodec"),
+                    "acodec": f.get("acodec"),
+                    "filesize": f.get("filesize"),
+                })
 
-            print("FAIXAS BAIXADAS:", info.get("requested_downloads"))
+            print("FAIXAS SELECIONADAS:", info.get("requested_downloads"))
 
             filename = ydl.prepare_filename(info)
             base, _ = os.path.splitext(filename)
