@@ -42,7 +42,6 @@ options = {
     "max_filesize": 300 * 1024 * 1024,
 }
 
-
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(url, download=True)
