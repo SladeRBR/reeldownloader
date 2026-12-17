@@ -2,6 +2,7 @@
 import imageio_ffmpeg
 import os
 import tempfile
+
 from flask import Flask, render_template, request, send_file, flash, redirect, url_for
 import yt_dlp
 
@@ -11,6 +12,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "change-this-before-deploying")
 @app.get("/")
 def index():
     return render_template("index.html")
+
 
 @app.post("/download")
 def download():
@@ -40,6 +42,22 @@ def download():
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(url, download=True)
 
+            print("DADOS DO REEL:", {
+                "id": info.get("id"),
+                "extractor": info.get("extractor"),
+                "duration": info.get("duration"),
+                "audio_formats": [
+                    {
+                        "format_id": f.get("format_id"),
+                        "ext": f.get("ext"),
+                        "vcodec": f.get("vcodec"),
+                        "acodec": f.get("acodec"),
+                    }
+                    for f in info.get("formats", [])
+                    if f.get("acodec") not in (None, "none")
+                ]
+            })
+
             print("FORMATOS DISPONÍVEIS:", [
                 (f.get("format_id"), f.get("ext"), f.get("vcodec"), f.get("acodec"))
                 for f in info.get("formats", [])
@@ -67,5 +85,9 @@ def download():
         flash("Não foi possível baixar esse Reel. Verifique os logs.")
         return redirect(url_for("index"))
 
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 10000))
+    )
