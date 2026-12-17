@@ -1,6 +1,5 @@
 
 import os
-import re
 import tempfile
 import shutil
 import subprocess
@@ -70,6 +69,10 @@ def metodo_ytdlp(url, pasta):
         "ffmpeg_location": FFMPEG,
         "outtmpl": modelo,
         "noplaylist": True,
+
+        # Força todas as conexões do yt-dlp a usar IPv4.
+        "source_address": "0.0.0.0",
+
         "quiet": False,
         "no_warnings": False,
         "socket_timeout": 30,
@@ -144,7 +147,9 @@ def metodo_instaloader(url, pasta):
             tamanho += len(bloco)
 
             if tamanho > limite:
-                raise RuntimeError("O vídeo ultrapassou o limite de 300 MB.")
+                raise RuntimeError(
+                    "O vídeo ultrapassou o limite de 300 MB."
+                )
 
             arquivo.write(bloco)
 
@@ -175,17 +180,17 @@ def download():
     temp_dir = tempfile.mkdtemp(prefix="reel_")
 
     try:
-        print("INICIANDO DOWNLOAD PELO YT-DLP")
+        print("INICIANDO DOWNLOAD PELO YT-DLP COM IPV4")
 
         try:
             arquivo = metodo_ytdlp(url, temp_dir)
+
             print("YT-DLP CONSEGUIU BAIXAR VÍDEO COM ÁUDIO.")
 
         except Exception as erro:
             print("FALHA NO YT-DLP:", repr(erro))
             print("TENTANDO SEGUNDO MÉTODO: INSTALOADER")
 
-            # Remove possíveis arquivos incompletos da primeira tentativa.
             for nome in os.listdir(temp_dir):
                 caminho = os.path.join(temp_dir, nome)
 
@@ -193,15 +198,12 @@ def download():
                     os.remove(caminho)
 
             arquivo = metodo_instaloader(url, temp_dir)
+
             print("INSTALOADER CONSEGUIU BAIXAR VÍDEO COM ÁUDIO.")
 
         @after_this_request
         def remover_arquivos(response):
-            try:
-                shutil.rmtree(temp_dir, ignore_errors=True)
-            except Exception as erro:
-                print("ERRO AO LIMPAR TEMPORÁRIOS:", repr(erro))
-
+            shutil.rmtree(temp_dir, ignore_errors=True)
             return response
 
         return send_file(
@@ -213,6 +215,7 @@ def download():
 
     except Exception as erro:
         print("ERRO FINAL NO DOWNLOAD:", repr(erro))
+
         shutil.rmtree(temp_dir, ignore_errors=True)
 
         flash(
