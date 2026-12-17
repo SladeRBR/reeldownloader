@@ -2,3 +2,5 @@ Flask
 gunicorn
 yt-dlp[default]
 imageio-ffmpeg
+instaloader
+requests
